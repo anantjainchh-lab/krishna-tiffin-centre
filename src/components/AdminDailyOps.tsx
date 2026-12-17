@@ -80,7 +80,9 @@ export function AdminDailyOps({ staffName }: { staffName: string }) {
     });
   });
 
-  const pendingOrders = db.orders.filter((o) => o.paymentStatus === "pending_upi");
+  const pendingOrders = db.orders.filter(
+    (o) => o.paymentStatus === "pending_upi" && o.status !== "cancelled" && o.status !== "rejected"
+  );
   const pendingSubs = db.subscriptions.filter((s) => s.status === "pending_upi");
 
   const dispatchOrders = db.orders.filter(
