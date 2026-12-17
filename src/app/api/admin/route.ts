@@ -298,6 +298,43 @@ export async function POST(req: NextRequest) {
         return;
       }
 
+      if (action === "save_weekly_day") {
+        const dayEntry = body.dayMenu;
+        if (!dayEntry?.day) {
+          errorMsg = "Day identifier required";
+          return;
+        }
+        if (!Array.isArray(draft.weeklyMenu)) draft.weeklyMenu = [];
+        const idx = draft.weeklyMenu.findIndex((d) => d.day === dayEntry.day);
+        if (idx >= 0) {
+          draft.weeklyMenu[idx] = {
+            ...draft.weeklyMenu[idx],
+            ...dayEntry,
+            images: Array.isArray(dayEntry.images) ? dayEntry.images : draft.weeklyMenu[idx].images,
+          };
+        } else {
+          draft.weeklyMenu.push(dayEntry);
+        }
+        return;
+      }
+
+      if (action === "update_dish_request") {
+        const { requestId, status } = body;
+        if (!Array.isArray(draft.dishRequests)) draft.dishRequests = [];
+        const reqItem = draft.dishRequests.find((r) => r.id === requestId);
+        if (reqItem && status) {
+          reqItem.status = status;
+        }
+        return;
+      }
+
+      if (action === "delete_dish_request") {
+        if (Array.isArray(draft.dishRequests)) {
+          draft.dishRequests = draft.dishRequests.filter((r) => r.id !== body.requestId);
+        }
+        return;
+      }
+
       errorMsg = "Unknown admin action";
     });
 
