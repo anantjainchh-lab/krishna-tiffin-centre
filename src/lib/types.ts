@@ -33,6 +33,7 @@ export interface AppSettings {
   supportPhone: string;
   supportWhatsapp: string;
   supportVisible: boolean;
+  contactBeforeOrderingEnabled?: boolean;
   upiId: string;
   upiPayeeName: string;
   upiQrImage: string | null;

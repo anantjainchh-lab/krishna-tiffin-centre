@@ -23,6 +23,7 @@ function createInitialSeed(): Database {
       supportPhone: "+918770252834",
       supportWhatsapp: "918770252834",
       supportVisible: true,
+      contactBeforeOrderingEnabled: true,
       upiId: "rakeshkushwaha@okicici",
       upiPayeeName: "Krishna Tiffin Centre",
       upiQrImage: null,
@@ -617,6 +618,9 @@ export function readDb(): Database {
     if (demoSub && demoSub.skippedDates.length === 0 && demoSub.holidayExtendedDays === 0 && demoSub.manualExtendedDays === 0) {
       demoSub.currentEndDate = addDays(demoSub.startDate, 29);
       demoSub.maxValidUntil = addDays(demoSub.startDate, 39);
+    }
+    if (parsed.settings.contactBeforeOrderingEnabled === undefined) {
+      parsed.settings.contactBeforeOrderingEnabled = true;
     }
     return parsed;
   } catch {
