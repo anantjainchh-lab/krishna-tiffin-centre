@@ -17,6 +17,7 @@ import {
 import { MenuItem, SubscriptionPlan } from "@/lib/types";
 import { t } from "@/lib/i18n";
 import { useApp } from "./AppContext";
+import { OptionalContactBanner } from "./OptionalContactBanner";
 
 interface CustomerHomeTabProps {
   onOrderNow: () => void;
@@ -108,6 +109,9 @@ export function CustomerHomeTab({
           </div>
         </div>
       </motion.section>
+
+      {/* Optional Contact Before Ordering */}
+      <OptionalContactBanner />
 
       {/* Active Offers Strip */}
       {activeCoupons.length > 0 && (

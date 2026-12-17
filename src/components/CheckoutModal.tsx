@@ -23,6 +23,7 @@ import { t } from "@/lib/i18n";
 import { formatDateNice, todayIST } from "@/lib/dateUtils";
 import { useApp } from "./AppContext";
 import { GpsLocationPicker } from "./GpsLocationPicker";
+import { OptionalContactBanner } from "./OptionalContactBanner";
 
 interface CheckoutModalProps {
   open: boolean;
@@ -427,6 +428,10 @@ export function CheckoutModal({
             >
               <X className="h-5 w-5" />
             </button>
+          </div>
+
+          <div className="mb-4">
+            <OptionalContactBanner compact />
           </div>
 
           {/* Step 1: Mobile + OTP Login if not logged in */}

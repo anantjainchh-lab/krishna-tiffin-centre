@@ -6,6 +6,7 @@ import { Search, Plus, Minus, ShoppingBag, Sparkles } from "lucide-react";
 import { DishBadge, MenuItem } from "@/lib/types";
 import { t } from "@/lib/i18n";
 import { useApp } from "./AppContext";
+import { OptionalContactBanner } from "./OptionalContactBanner";
 
 interface CustomerMenuTabProps {
   onGoToCart: () => void;
@@ -68,6 +69,8 @@ export function CustomerMenuTab({ onGoToCart }: CustomerMenuTabProps) {
         <h1 className="font-display text-2xl font-extrabold">{t(lang, "menuTitle")}</h1>
         <p className="text-xs text-[#6B5744] dark:text-cream-300">{t(lang, "menuSubtitle")}</p>
       </div>
+
+      <OptionalContactBanner compact />
 
       {/* Search Bar */}
       <div className="relative">

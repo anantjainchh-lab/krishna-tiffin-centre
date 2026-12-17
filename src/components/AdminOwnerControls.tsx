@@ -57,6 +57,17 @@ export function AdminOwnerControls() {
   const [ownerNewPass, setOwnerNewPass] = useState("");
   const [ownerConfirmPass, setOwnerConfirmPass] = useState("");
 
+  // Add Membership Plan form
+  const [planNameEn, setPlanNameEn] = useState("");
+  const [planNameHi, setPlanNameHi] = useState("");
+  const [planTier, setPlanTier] = useState<"daily" | "weekly" | "monthly" | "yearly">("monthly");
+  const [planPrice, setPlanPrice] = useState("2200");
+  const [planMeals, setPlanMeals] = useState("30");
+  const [planDuration, setPlanDuration] = useState("30");
+  const [planMaxDays, setPlanMaxDays] = useState("40");
+  const [planSlots, setPlanSlots] = useState<("dinner" | "lunch" | "breakfast")[]>(["dinner"]);
+  const [planPopular, setPlanPopular] = useState(false);
+
   if (!db) return null;
 
   const adminCall = async (payload: Record<string, unknown>, msg: string) => {
@@ -369,6 +380,150 @@ export function AdminOwnerControls() {
             </div>
           </div>
 
+          {/* Add New Membership Plan */}
+          <div className="rounded-2xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-white dark:bg-[#1F1914] p-4 space-y-3">
+            <h3 className="text-sm font-extrabold">
+              {lang === "hi" ? "नया मेंबरशिप प्लान जोड़ें" : "Add New Membership Plan"}
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <input
+                type="text"
+                value={planNameEn}
+                onChange={(e) => setPlanNameEn(e.target.value)}
+                placeholder="Plan Name (English, e.g. Student Special Monthly)"
+                className="rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                value={planNameHi}
+                onChange={(e) => setPlanNameHi(e.target.value)}
+                placeholder="प्लान का नाम (हिंदी)"
+                className="rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-3 py-2 text-sm"
+              />
+              <select
+                value={planTier}
+                onChange={(e) => setPlanTier(e.target.value as "daily" | "weekly" | "monthly" | "yearly")}
+                className="rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-3 py-2 text-sm"
+              >
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+              <input
+                type="number"
+                value={planPrice}
+                onChange={(e) => setPlanPrice(e.target.value)}
+                placeholder="Price ₹"
+                className="rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-3 py-2 text-sm"
+              />
+              <div>
+                <label className="block font-bold mb-1 text-[11px]">Included Meals</label>
+                <input
+                  type="number"
+                  value={planMeals}
+                  onChange={(e) => setPlanMeals(e.target.value)}
+                  className="w-full rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-bold mb-1 text-[11px]">Duration Days</label>
+                  <input
+                    type="number"
+                    value={planDuration}
+                    onChange={(e) => setPlanDuration(e.target.value)}
+                    className="w-full rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1 text-[11px]">Max Validity Days</label>
+                  <input
+                    type="number"
+                    value={planMaxDays}
+                    onChange={(e) => setPlanMaxDays(e.target.value)}
+                    className="w-full rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="font-bold">Slots:</span>
+              {(["dinner", "lunch", "breakfast"] as const).map((slot) => {
+                const checked = planSlots.includes(slot);
+                return (
+                  <label key={slot} className="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => {
+                        setPlanSlots((prev) =>
+                          e.target.checked ? [...prev, slot] : prev.filter((s) => s !== slot)
+                        );
+                      }}
+                    />
+                    <span className="capitalize">{slot}</span>
+                  </label>
+                );
+              })}
+
+              <label className="inline-flex items-center gap-1.5 font-bold cursor-pointer ml-auto">
+                <input
+                  type="checkbox"
+                  checked={planPopular}
+                  onChange={(e) => setPlanPopular(e.target.checked)}
+                />
+                <span>Mark Popular</span>
+              </label>
+            </div>
+
+            <button
+              type="button"
+              onClick={async () => {
+                const meals = Number(planMeals) || 30;
+                const dur = Number(planDuration) || meals;
+                const maxD = Number(planMaxDays) || dur;
+                const ok = await adminCall(
+                  {
+                    action: "save_plan",
+                    plan: {
+                      nameEn: planNameEn,
+                      nameHi: planNameHi || planNameEn,
+                      tier: planTier,
+                      mealSlots: planSlots.length ? planSlots : ["dinner"],
+                      durationDays: dur,
+                      includedMeals: meals,
+                      maxValidityDays: maxD,
+                      price: Number(planPrice),
+                      popular: planPopular,
+                      featuresEn: [
+                        `${meals} Meals (usable within ${maxD} days)`,
+                        "₹0 Free Home Delivery",
+                        "Smart Skip Carry-Forward",
+                      ],
+                      featuresHi: [
+                        `${meals} भोजन (${maxD} दिनों की वैधता)`,
+                        "₹0 मुफ़्त होम डिलीवरी",
+                        "स्मार्ट स्किप कैरी-फॉरवर्ड",
+                      ],
+                    },
+                  },
+                  lang === "hi" ? "मेंबरशिप प्लान जुड़ गया!" : "Membership plan added!"
+                );
+                if (ok) {
+                  setPlanNameEn("");
+                  setPlanNameHi("");
+                  setPlanPopular(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-saffron-600 px-4 py-2.5 text-xs font-extrabold text-white"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{lang === "hi" ? "मेंबरशिप प्लान जोड़ें" : "Add Membership Plan"}</span>
+            </button>
+          </div>
+
           <div className="space-y-3">
             {db.plans.map((plan) => (
               <div
@@ -382,7 +537,7 @@ export function AdminOwnerControls() {
                       Tier: {plan.tier} • {plan.includedMeals} meals / {plan.maxValidityDays} max days
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-bold">₹</span>
                     <input
                       type="number"
@@ -407,6 +562,25 @@ export function AdminOwnerControls() {
                       }}
                       className="w-20 rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-2.5 py-1.5 text-sm font-bold"
                     />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        adminCall({ action: "save_plan", plan: { ...plan, active: !plan.active } }, "Plan visibility updated")
+                      }
+                      className={`rounded-xl px-2.5 py-1.5 text-[11px] font-bold ${
+                        plan.active ? "bg-leaf-600 text-white" : "bg-gray-200 dark:bg-white/10"
+                      }`}
+                    >
+                      {plan.active ? "Active" : "Paused"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => adminCall({ action: "delete_plan", planId: plan.id }, "Membership plan deleted")}
+                      className="rounded-xl border border-rose-300 p-2 text-rose-600 hover:bg-rose-50"
+                      aria-label="Delete membership plan"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
                 </div>
 
@@ -957,6 +1131,34 @@ export function AdminOwnerControls() {
                   }
                 />
                 <span>Allow Dark Mode Toggle</span>
+              </label>
+
+              <label className="flex items-center gap-2 font-bold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={db.settings.supportVisible}
+                  onChange={(e) =>
+                    adminCall(
+                      { action: "save_settings", settings: { supportVisible: e.target.checked } },
+                      "Support visibility updated"
+                    )
+                  }
+                />
+                <span>Show Support Buttons</span>
+              </label>
+
+              <label className="flex items-center gap-2 font-bold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={db.settings.contactBeforeOrderingEnabled !== false}
+                  onChange={(e) =>
+                    adminCall(
+                      { action: "save_settings", settings: { contactBeforeOrderingEnabled: e.target.checked } },
+                      "Contact-before-ordering setting updated"
+                    )
+                  }
+                />
+                <span>Optional Contact Before Ordering</span>
               </label>
 
               <label className="cursor-pointer rounded-xl border border-[#EEDCC0] px-3 py-2 font-bold">
