@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-page: #FFF8E7;
+  --bg-card: #FFFFFF;
+  --text-main: #23180E;
+  --text-muted: #6B5744;
+  --border-warm: #EEDCC0;
+}
+
+.dark {
+  --bg-page: #14100C;
+  --bg-card: #1F1914;
+  --text-main: #FFF8E7;
+  --text-muted: #CBB79F;
+  --border-warm: #362B22;
+}
+
+html,
+body {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Prevent iOS Safari auto-zoom on form fields */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+/* Smooth custom scrollbar for horizontal chips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes floatSteam {
+  0% {
+    transform: translateY(8px) scaleX(0.95);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-48px) scaleX(1.15);
+    opacity: 0;
+  }
+}
+
+.steam-wisp {
+  animation: floatSteam 2.6s ease-out infinite;
+}
