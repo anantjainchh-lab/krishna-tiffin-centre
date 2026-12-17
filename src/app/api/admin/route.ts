@@ -293,6 +293,22 @@ export async function POST(req: NextRequest) {
         return;
       }
 
+      if (action === "delete_customer") {
+        const targetId = String(body.userId || "");
+        const target = draft.users.find((u) => u.id === targetId && u.role === "customer");
+        if (!target) {
+          errorMsg = "Customer not found";
+          return;
+        }
+        draft.users = draft.users.filter((u) => u.id !== targetId);
+        draft.subscriptions = draft.subscriptions.filter((s) => s.userId !== targetId);
+        draft.orders = draft.orders.filter((o) => o.userId !== targetId);
+        draft.dabbaLogs = draft.dabbaLogs.filter((d) => d.userId !== targetId);
+        draft.notifications = draft.notifications.filter((n) => n.userId !== targetId);
+        draft.reviews = draft.reviews.filter((r) => r.userId !== targetId);
+        return;
+      }
+
       if (action === "delete_review") {
         draft.reviews = draft.reviews.filter((r) => r.id !== body.reviewId);
         return;
