@@ -12,6 +12,8 @@ import {
   RotateCcw,
   ArrowRight,
   UserCheck,
+  MessageSquarePlus,
+  Send,
 } from "lucide-react";
 import { addDays, formatDateNice, isBeforeCutoff, todayIST } from "@/lib/dateUtils";
 import { CustomerSubscription, MealSlotId, SubscriptionPlan } from "@/lib/types";
@@ -42,8 +44,49 @@ export function CustomerSkipCalendar({
   const { db, lang, currentUser, setCurrentUser, refreshState, toast } = useApp();
   const [busyKey, setBusyKey] = useState("");
   const [showAllDaysLimit, setShowAllDaysLimit] = useState(45);
+  const [reqName, setReqName] = useState("");
+  const [reqMobile, setReqMobile] = useState("");
+  const [reqDay, setReqDay] = useState("Any Day");
+  const [reqText, setReqText] = useState("");
+  const [reqSending, setReqSending] = useState(false);
 
   if (!db) return null;
+
+  const handleSubmitDishRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reqText.trim()) {
+      toast(lang === "hi" ? "कृपया अपनी पसंद की डिश लिखें" : "Please write your dish or demand", "error");
+      return;
+    }
+    setReqSending(true);
+    try {
+      const res = await fetch("/api/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: reqName.trim() || currentUser?.name || "Guest Customer",
+          customerMobile: reqMobile.trim() || currentUser?.mobile || "",
+          preferredDay: reqDay,
+          dishRequest: reqText.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.error || "Could not submit demand", "error");
+        return;
+      }
+      setReqText("");
+      await refreshState();
+      toast(
+        lang === "hi"
+          ? "आपकी डिश की मांग एडमिन पैनल में भेज दी गई है!"
+          : "Your dish demand has been sent to the Owner Admin Panel!",
+        "success"
+      );
+    } finally {
+      setReqSending(false);
+    }
+  };
 
   const loginDemoSubscriber = () => {
     const demoCust = db.users.find((u) => u.id === "user-demo-cust") || db.users.find((u) => u.role === "customer");
@@ -508,6 +551,144 @@ export function CustomerSkipCalendar({
           </div>
         </section>
       )}
+
+      {/* 7-Day Subscription Meal Menu (Monday to Sunday — What We Serve Each Day) */}
+      <section className="space-y-3 pt-2">
+        <div>
+          <h2 className="font-display text-xl font-extrabold flex items-center gap-2">
+            <Utensils className="h-5 w-5 text-saffron-600" />
+            <span>
+              {lang === "hi"
+                ? "7-दिवसीय साप्ताहिक टिफिन मेनू (किस दिन क्या मिलेगा)"
+                : "7-Day Subscription Menu (What We Serve Each Day)"}
+            </span>
+          </h2>
+          <p className="text-xs text-[#6B5744] dark:text-cream-300">
+            {lang === "hi"
+              ? "सोमवार से रविवार तक हर दिन ताज़ा घर जैसा शुद्ध शाकाहारी डिनर।"
+              : "See the exact homemade pure-veg dishes served from Monday to Sunday."}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          {(db.weeklyMenu || []).map((dayItem) => (
+            <div
+              key={dayItem.day}
+              className="rounded-3xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-white dark:bg-[#1F1914] p-4 shadow-card space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="rounded-full bg-saffron-600 px-3 py-1 text-xs font-extrabold text-white">
+                  {lang === "hi" ? dayItem.dayHi : dayItem.dayEn}
+                </span>
+                <span className="text-[11px] font-bold text-leaf-700 dark:text-leaf-400">
+                  {lang === "hi" ? "100% शुद्ध शाकाहारी" : "100% Pure Veg"}
+                </span>
+              </div>
+
+              {dayItem.images && dayItem.images.length > 0 && (
+                <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                  {dayItem.images.map((imgSrc, idx) => (
+                    <img
+                      key={idx}
+                      src={imgSrc}
+                      alt={`${dayItem.dayEn} dish ${idx + 1}`}
+                      className="h-24 w-32 rounded-2xl object-cover shrink-0 border border-[#EEDCC0] dark:border-[#3A2E25]"
+                    />
+                  ))}
+                </div>
+              )}
+
+              <div className="text-xs sm:text-sm font-extrabold leading-snug">
+                {lang === "hi" ? dayItem.dishesHi : dayItem.dishesEn}
+              </div>
+              {(lang === "hi" ? dayItem.notesHi : dayItem.notesEn) && (
+                <p className="text-[11px] text-[#6B5744] dark:text-cream-300">
+                  {lang === "hi" ? dayItem.notesHi : dayItem.notesEn}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Customer Custom Dish & Demand Box */}
+      <section className="rounded-3xl border-2 border-saffron-500/30 bg-gradient-to-br from-saffron-50/70 to-white dark:from-saffron-700/15 dark:to-[#1F1914] p-4 sm:p-5 shadow-card space-y-3">
+        <div className="flex items-start gap-2.5">
+          <MessageSquarePlus className="h-5 w-5 text-saffron-600 shrink-0 mt-0.5" />
+          <div>
+            <h2 className="text-base font-extrabold">
+              {lang === "hi"
+                ? "अपनी पसंद की डिश या विशेष मांग लिखें"
+                : "Write Your Dish Preference or Custom Demand"}
+            </h2>
+            <p className="text-xs text-[#6B5744] dark:text-cream-300">
+              {lang === "hi"
+                ? "कोई खास सब्जी, रोटी या कम मसाले की मांग लिखें — यह सीधे ओनर एडमिन पैनल में दिखेगी।"
+                : "Request a dish you'd love in the 7-day menu or share dietary preferences — shown directly in the Owner Admin Panel."}
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmitDishRequest} className="space-y-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input
+              type="text"
+              value={reqName}
+              onChange={(e) => setReqName(e.target.value)}
+              placeholder={currentUser?.name || (lang === "hi" ? "आपका नाम (वैकल्पिक)" : "Your Name (Optional)")}
+              className="rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-white dark:bg-[#14100C] px-3 py-2 text-base"
+            />
+            <input
+              type="tel"
+              value={reqMobile}
+              onChange={(e) => setReqMobile(e.target.value)}
+              placeholder={currentUser?.mobile || (lang === "hi" ? "मोबाइल नंबर (वैकल्पिक)" : "Mobile (Optional)")}
+              className="rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-white dark:bg-[#14100C] px-3 py-2 text-base"
+            />
+            <select
+              value={reqDay}
+              onChange={(e) => setReqDay(e.target.value)}
+              className="rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-white dark:bg-[#14100C] px-3 py-2 text-base font-semibold"
+            >
+              <option value="Any Day">{lang === "hi" ? "कोई भी दिन" : "Any Day"}</option>
+              {(db.weeklyMenu || []).map((d) => (
+                <option key={d.day} value={d.dayEn}>
+                  {lang === "hi" ? d.dayHi : d.dayEn}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <textarea
+            rows={2}
+            value={reqText}
+            onChange={(e) => setReqText(e.target.value)}
+            placeholder={
+              lang === "hi"
+                ? "उदा.: बुधवार को पालक पनीर या बेसन चिल्ला रखें / दाल कम तीखी रखें..."
+                : "e.g., Please serve Palak Paneer on Wednesday / Keep dal less spicy..."
+            }
+            className="w-full rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-white dark:bg-[#14100C] p-3 text-base"
+          />
+
+          <button
+            type="submit"
+            disabled={reqSending}
+            className="inline-flex items-center gap-2 rounded-2xl bg-leaf-600 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm active:scale-95 transition disabled:opacity-50"
+          >
+            <Send className="h-3.5 w-3.5" />
+            <span>
+              {reqSending
+                ? lang === "hi"
+                  ? "भेज रहे हैं..."
+                  : "Sending..."
+                : lang === "hi"
+                ? "डिश मांग भेजें"
+                : "Submit Dish Demand"}
+            </span>
+          </button>
+        </form>
+      </section>
     </div>
   );
 }

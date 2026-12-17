@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Search, Plus, Minus, ShoppingBag, Sparkles } from "lucide-react";
+import { Search, Plus, Minus, ShoppingBag, Sparkles, UtensilsCrossed } from "lucide-react";
 import { DishBadge, MenuItem } from "@/lib/types";
 import { t } from "@/lib/i18n";
 import { useApp } from "./AppContext";
@@ -151,8 +151,12 @@ export function CustomerMenuTab({ onGoToCart }: CustomerMenuTabProps) {
               className="overflow-hidden rounded-3xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-white dark:bg-[#1F1914] shadow-card flex flex-col justify-between"
             >
               <div>
-                <div className="relative h-44 w-full overflow-hidden">
-                  <img src={item.image} alt={item.nameEn} className="h-full w-full object-cover" />
+                <div className="relative h-44 w-full overflow-hidden bg-saffron-50 dark:bg-saffron-700/15 flex items-center justify-center">
+                  {item.image ? (
+                    <img src={item.image} alt={item.nameEn} className="h-full w-full object-cover" />
+                  ) : (
+                    <UtensilsCrossed className="h-10 w-10 text-saffron-600" />
+                  )}
                   {/* Pure Veg Dot */}
                   <span className="absolute top-2.5 left-2.5 flex h-5 w-5 items-center justify-center rounded border-2 border-leaf-600 bg-white">
                     <span className="h-2.5 w-2.5 rounded-full bg-leaf-600" />

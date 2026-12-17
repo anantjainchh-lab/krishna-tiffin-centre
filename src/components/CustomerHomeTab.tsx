@@ -316,11 +316,17 @@ export function CustomerHomeTab({
               whileTap={{ scale: 0.99 }}
               className="flex gap-3 rounded-2xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-white dark:bg-[#1F1914] p-3 shadow-card"
             >
-              <img
-                src={item.image}
-                alt={item.nameEn}
-                className="h-24 w-24 rounded-xl object-cover shrink-0"
-              />
+              {item.image ? (
+                <img
+                  src={item.image}
+                  alt={item.nameEn}
+                  className="h-24 w-24 rounded-xl object-cover shrink-0"
+                />
+              ) : (
+                <div className="h-24 w-24 rounded-xl bg-saffron-50 dark:bg-saffron-700/20 flex items-center justify-center shrink-0">
+                  <UtensilsCrossed className="h-7 w-7 text-saffron-600" />
+                </div>
+              )}
               <div className="flex flex-1 flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between gap-1 mb-0.5">

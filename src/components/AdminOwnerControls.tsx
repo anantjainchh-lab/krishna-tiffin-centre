@@ -14,6 +14,9 @@ import {
   Clock,
   Star,
   KeyRound,
+  CalendarDays,
+  MessageSquarePlus,
+  X,
 } from "lucide-react";
 import { DishBadge, MealSlotConfig } from "@/lib/types";
 import { useApp } from "./AppContext";
@@ -21,7 +24,7 @@ import { useApp } from "./AppContext";
 export function AdminOwnerControls() {
   const { db, lang, staffUser, setStaffUser, refreshState, toast } = useApp();
   const [ownerTab, setOwnerTab] = useState<
-    "menu" | "plans" | "holidays" | "offers" | "delivery" | "reports" | "system"
+    "menu" | "weekly" | "plans" | "holidays" | "offers" | "delivery" | "reports" | "system"
   >("menu");
 
   // Quick add dish form
@@ -103,8 +106,16 @@ export function AdminOwnerControls() {
     .filter((s) => s.status === "active" || s.status === "expired")
     .reduce((s, sub) => s + sub.amountPaid, 0);
 
+  const newRequestsCount = (db.dishRequests || []).filter((r) => r.status === "new").length;
+
   const tabs = [
     { id: "menu", icon: UtensilsCrossed, en: "Menu & Categories", hi: "मेनू व श्रेणियाँ" },
+    {
+      id: "weekly",
+      icon: CalendarDays,
+      en: `7-Day Menu & Demands${newRequestsCount ? ` (${newRequestsCount})` : ""}`,
+      hi: `7-दिन मेनू व मांग${newRequestsCount ? ` (${newRequestsCount})` : ""}`,
+    },
     { id: "plans", icon: CalendarPlus, en: "Plans & Meal Slots", hi: "प्लान व टाइम स्लॉट" },
     { id: "holidays", icon: Clock, en: "Holidays & Cutoffs", hi: "अवकाश व कटऑफ" },
     { id: "offers", icon: Tag, en: "Offers & Coupons", hi: "ऑफर व कूपन" },
@@ -267,74 +278,401 @@ export function AdminOwnerControls() {
             </div>
           </div>
 
-          {/* Existing Dishes Quick Price/Photo/Badge Editor */}
-          <div className="space-y-2.5">
+          {/* Existing Dishes Full Editor (Rewrite Names, Descriptions, Prices, Add/Delete Photos, Badges) */}
+          <div className="space-y-3">
             {db.menuItems.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-white dark:bg-[#1F1914] p-3"
+                className="rounded-2xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-white dark:bg-[#1F1914] p-4 space-y-3"
               >
-                <div className="flex items-center gap-3">
-                  <img src={item.image} alt={item.nameEn} className="h-14 w-14 rounded-xl object-cover" />
-                  <div>
-                    <div className="text-sm font-extrabold">{lang === "hi" ? item.nameHi : item.nameEn}</div>
-                    <div className="flex flex-wrap gap-1 mt-1">
-                      {(["todays_special", "popular", "sunday_special", "festival_special"] as DishBadge[]).map((b) => {
-                        const active = item.badges.includes(b);
-                        return (
-                          <button
-                            key={b}
-                            type="button"
-                            onClick={() => {
-                              const nextBadges = active
-                                ? item.badges.filter((x) => x !== b)
-                                : [...item.badges, b];
-                              adminCall({ action: "save_dish", dish: { ...item, badges: nextBadges } }, "Badge updated");
-                            }}
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                              active ? "bg-saffron-600 text-white" : "bg-black/5 dark:bg-white/10"
-                            }`}
-                          >
-                            {b.replace("_", " ")}
-                          </button>
-                        );
-                      })}
+                <div className="flex flex-wrap items-start gap-3">
+                  <div className="flex flex-col items-center gap-1.5 shrink-0">
+                    {item.image ? (
+                      <img src={item.image} alt={item.nameEn} className="h-16 w-16 rounded-xl object-cover border border-[#EEDCC0]" />
+                    ) : (
+                      <div className="h-16 w-16 rounded-xl bg-saffron-50 dark:bg-saffron-700/20 flex items-center justify-center border border-[#EEDCC0]">
+                        <UtensilsCrossed className="h-6 w-6 text-saffron-600" />
+                      </div>
+                    )}
+                    <div className="flex gap-1">
+                      <label className="cursor-pointer rounded-lg border border-[#EEDCC0] px-2 py-1 text-[10px] font-bold">
+                        {item.image ? "Change" : "+ Photo"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) =>
+                            handleUploadImage(e, (url) =>
+                              adminCall({ action: "save_dish", dish: { ...item, image: url } }, "Dish photo updated")
+                            )
+                          }
+                        />
+                      </label>
+                      {item.image && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            adminCall({ action: "save_dish", dish: { ...item, image: "" } }, "Dish picture deleted")
+                          }
+                          className="rounded-lg border border-rose-300 px-2 py-1 text-[10px] font-bold text-rose-600"
+                          title="Delete picture"
+                        >
+                          Del
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex-1 min-w-[200px] space-y-2 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        defaultValue={item.nameEn}
+                        placeholder="Dish Name (English)"
+                        onBlur={(e) => {
+                          const v = e.target.value.trim();
+                          if (v && v !== item.nameEn) {
+                            adminCall({ action: "save_dish", dish: { ...item, nameEn: v } }, "Dish name updated");
+                          }
+                        }}
+                        className="rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-2.5 py-1.5 text-xs font-bold"
+                      />
+                      <input
+                        type="text"
+                        defaultValue={item.nameHi}
+                        placeholder="डिश का नाम (हिंदी)"
+                        onBlur={(e) => {
+                          const v = e.target.value.trim();
+                          if (v && v !== item.nameHi) {
+                            adminCall({ action: "save_dish", dish: { ...item, nameHi: v } }, "Hindi name updated");
+                          }
+                        }}
+                        className="rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-2.5 py-1.5 text-xs font-bold"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        defaultValue={item.descriptionEn}
+                        placeholder="Description (English)"
+                        onBlur={(e) => {
+                          const v = e.target.value.trim();
+                          if (v !== item.descriptionEn) {
+                            adminCall({ action: "save_dish", dish: { ...item, descriptionEn: v } }, "Description updated");
+                          }
+                        }}
+                        className="rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-2.5 py-1.5 text-[11px]"
+                      />
+                      <input
+                        type="text"
+                        defaultValue={item.descriptionHi}
+                        placeholder="विवरण (हिंदी)"
+                        onBlur={(e) => {
+                          const v = e.target.value.trim();
+                          if (v !== item.descriptionHi) {
+                            adminCall({ action: "save_dish", dish: { ...item, descriptionHi: v } }, "Hindi description updated");
+                          }
+                        }}
+                        className="rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-2.5 py-1.5 text-[11px]"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold">₹</span>
+                      <input
+                        type="number"
+                        defaultValue={item.price}
+                        onBlur={(e) => {
+                          const val = Number(e.target.value);
+                          if (val > 0 && val !== item.price) {
+                            adminCall({ action: "save_dish", dish: { ...item, price: val } }, "Price updated");
+                          }
+                        }}
+                        className="w-20 rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-2.5 py-1 text-xs font-bold"
+                      />
+                      <select
+                        value={item.categoryId}
+                        onChange={(e) =>
+                          adminCall({ action: "save_dish", dish: { ...item, categoryId: e.target.value } }, "Category updated")
+                        }
+                        className="rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-2 py-1 text-xs"
+                      >
+                        {db.categories.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.nameEn}
+                          </option>
+                        ))}
+                      </select>
+
+                      <div className="flex flex-wrap gap-1">
+                        {(["todays_special", "popular", "sunday_special", "festival_special"] as DishBadge[]).map((b) => {
+                          const active = item.badges.includes(b);
+                          return (
+                            <button
+                              key={b}
+                              type="button"
+                              onClick={() => {
+                                const nextBadges = active
+                                  ? item.badges.filter((x) => x !== b)
+                                  : [...item.badges, b];
+                                adminCall({ action: "save_dish", dish: { ...item, badges: nextBadges } }, "Badge updated");
+                              }}
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                active ? "bg-saffron-600 text-white" : "bg-black/5 dark:bg-white/10"
+                              }`}
+                            >
+                              {b.replace("_", " ")}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => adminCall({ action: "delete_dish", dishId: item.id }, "Dish deleted")}
+                        className="ml-auto p-1.5 text-rose-500"
+                        title="Delete dish"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   </div>
                 </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    defaultValue={item.price}
-                    onBlur={(e) => {
-                      const val = Number(e.target.value);
-                      if (val > 0 && val !== item.price) {
-                        adminCall({ action: "save_dish", dish: { ...item, price: val } }, "Price updated");
-                      }
-                    }}
-                    className="w-20 rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-2.5 py-1.5 text-sm font-bold"
-                  />
-                  <label className="cursor-pointer rounded-xl border border-[#EEDCC0] px-2.5 py-1.5 text-xs font-bold">
-                    Photo
+      {/* 1B. 7-Day Weekly Menu Customizer & Customer Dish Demands */}
+      {ownerTab === "weekly" && (
+        <div className="space-y-5">
+          {/* Customer Dish Demands / Custom Requests Section */}
+          <div className="rounded-2xl border-2 border-saffron-500/35 bg-white dark:bg-[#1F1914] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold flex items-center gap-1.5 text-saffron-700 dark:text-saffron-300">
+                <MessageSquarePlus className="h-4 w-4" />
+                <span>
+                  {lang === "hi"
+                    ? `ग्राहकों की डिश मांग व कस्टम अनुरोध (${(db.dishRequests || []).length})`
+                    : `Customer Dish Demands & Custom Requests (${(db.dishRequests || []).length})`}
+                </span>
+              </h3>
+            </div>
+
+            {(!db.dishRequests || db.dishRequests.length === 0) ? (
+              <p className="text-xs text-[#6B5744] dark:text-cream-300">
+                {lang === "hi" ? "अभी तक कोई ग्राहक मांग नहीं आई है।" : "No customer dish demands submitted yet."}
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {db.dishRequests.map((reqItem) => (
+                  <div
+                    key={reqItem.id}
+                    className="rounded-2xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] p-3 text-xs space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <strong className="text-sm">{reqItem.customerName}</strong>
+                        {reqItem.customerMobile && <span className="ml-1.5 opacity-80">({reqItem.customerMobile})</span>}
+                        <span className="ml-2 rounded-full bg-saffron-100 dark:bg-saffron-700/30 px-2 py-0.5 text-[10px] font-bold text-saffron-700 dark:text-saffron-200">
+                          {reqItem.preferredDay}
+                        </span>
+                      </div>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                          reqItem.status === "completed"
+                            ? "bg-leaf-100 text-leaf-700"
+                            : reqItem.status === "planned"
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-purple-100 text-purple-800"
+                        }`}
+                      >
+                        {reqItem.status}
+                      </span>
+                    </div>
+
+                    <p className="text-xs font-semibold text-[#23180E] dark:text-cream-100">{reqItem.dishRequest}</p>
+
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      {(["new", "planned", "completed"] as const).map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() =>
+                            adminCall(
+                              { action: "update_dish_request", requestId: reqItem.id, status: st },
+                              `Request marked ${st}`
+                            )
+                          }
+                          className={`rounded-lg px-2.5 py-1 text-[10px] font-bold uppercase ${
+                            reqItem.status === st
+                              ? "bg-leaf-600 text-white"
+                              : "border border-[#EEDCC0] dark:border-[#3A2E25]"
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          adminCall({ action: "delete_dish_request", requestId: reqItem.id }, "Demand deleted")
+                        }
+                        className="ml-auto text-rose-500 p-1"
+                        title="Delete demand"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 7-Day Weekly Tiffin Menu Customizer (Rewrite Names, Notes, Add/Delete Pictures) */}
+          <div className="space-y-3">
+            <h3 className="text-sm font-extrabold">
+              {lang === "hi"
+                ? "7-दिवसीय साप्ताहिक मेनू संपादित करें (डिश नाम बदलें, फोटो जोड़ें/हटाएं)"
+                : "Customize 7-Day Subscription Menu (Rewrite Dish Names, Add or Delete Pictures)"}
+            </h3>
+            {(db.weeklyMenu || []).map((dayItem) => (
+              <div
+                key={dayItem.day}
+                className="rounded-2xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-white dark:bg-[#1F1914] p-4 space-y-3 text-xs"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full bg-saffron-600 px-3 py-1 text-xs font-extrabold text-white">
+                    {dayItem.dayEn} / {dayItem.dayHi}
+                  </span>
+                  <label className="cursor-pointer inline-flex items-center gap-1 rounded-xl bg-leaf-600 px-3 py-1.5 text-[11px] font-bold text-white">
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>{lang === "hi" ? "फोटो जोड़ें" : "Add Picture"}</span>
                     <input
                       type="file"
                       accept="image/*"
                       className="hidden"
                       onChange={(e) =>
                         handleUploadImage(e, (url) =>
-                          adminCall({ action: "save_dish", dish: { ...item, image: url } }, "Dish photo updated")
+                          adminCall(
+                            {
+                              action: "save_weekly_day",
+                              dayMenu: { ...dayItem, images: [...(dayItem.images || []), url] },
+                            },
+                            `${dayItem.dayEn} picture added!`
+                          )
                         )
                       }
                     />
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => adminCall({ action: "delete_dish", dishId: item.id }, "Dish deleted")}
-                    className="p-2 text-rose-500"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                </div>
+
+                {/* Day Pictures Gallery with Delete Button */}
+                {dayItem.images && dayItem.images.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {dayItem.images.map((imgSrc, idx) => (
+                      <div key={idx} className="relative group">
+                        <img
+                          src={imgSrc}
+                          alt={`${dayItem.dayEn} ${idx + 1}`}
+                          className="h-16 w-20 rounded-xl object-cover border border-[#EEDCC0]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            adminCall(
+                              {
+                                action: "save_weekly_day",
+                                dayMenu: {
+                                  ...dayItem,
+                                  images: dayItem.images.filter((_, i) => i !== idx),
+                                },
+                              },
+                              `${dayItem.dayEn} picture removed`
+                            )
+                          }
+                          className="absolute -top-1.5 -right-1.5 rounded-full bg-rose-600 p-1 text-white shadow"
+                          title="Delete picture"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="font-bold block mb-1">Dishes Name (English)</label>
+                    <input
+                      type="text"
+                      defaultValue={dayItem.dishesEn}
+                      onBlur={(e) => {
+                        const v = e.target.value.trim();
+                        if (v !== dayItem.dishesEn) {
+                          adminCall(
+                            { action: "save_weekly_day", dayMenu: { ...dayItem, dishesEn: v } },
+                            `${dayItem.dayEn} dishes updated`
+                          );
+                        }
+                      }}
+                      className="w-full rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-3 py-2 font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold block mb-1">डिश का नाम (हिंदी)</label>
+                    <input
+                      type="text"
+                      defaultValue={dayItem.dishesHi}
+                      onBlur={(e) => {
+                        const v = e.target.value.trim();
+                        if (v !== dayItem.dishesHi) {
+                          adminCall(
+                            { action: "save_weekly_day", dayMenu: { ...dayItem, dishesHi: v } },
+                            `${dayItem.dayEn} Hindi dishes updated`
+                          );
+                        }
+                      }}
+                      className="w-full rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-3 py-2 font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold block mb-1">Note / Highlight (English)</label>
+                    <input
+                      type="text"
+                      defaultValue={dayItem.notesEn}
+                      onBlur={(e) => {
+                        const v = e.target.value.trim();
+                        if (v !== dayItem.notesEn) {
+                          adminCall(
+                            { action: "save_weekly_day", dayMenu: { ...dayItem, notesEn: v } },
+                            `${dayItem.dayEn} note updated`
+                          );
+                        }
+                      }}
+                      className="w-full rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold block mb-1">नोट (हिंदी)</label>
+                    <input
+                      type="text"
+                      defaultValue={dayItem.notesHi}
+                      onBlur={(e) => {
+                        const v = e.target.value.trim();
+                        if (v !== dayItem.notesHi) {
+                          adminCall(
+                            { action: "save_weekly_day", dayMenu: { ...dayItem, notesHi: v } },
+                            `${dayItem.dayEn} Hindi note updated`
+                          );
+                        }
+                      }}
+                      className="w-full rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] bg-[#FFFDF8] dark:bg-[#14100C] px-3 py-2"
+                    />
+                  </div>
                 </div>
               </div>
             ))}
