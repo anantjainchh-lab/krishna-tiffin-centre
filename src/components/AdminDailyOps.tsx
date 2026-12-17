@@ -14,6 +14,7 @@ import {
   Minus,
   ExternalLink,
   X,
+  AlertTriangle,
 } from "lucide-react";
 import { todayIST } from "@/lib/dateUtils";
 import { OrderStatus } from "@/lib/types";
@@ -33,6 +34,15 @@ export function AdminDailyOps({ staffName }: { staffName: string }) {
   const [subTab, setSubTab] = useState<"prep" | "upi" | "dispatch" | "dabba" | "roster">("prep");
   const [previewData, setPreviewData] = useState<{ src: string; title: string } | null>(null);
   const [imgBroken, setImgBroken] = useState(false);
+  const [upiConfirm, setUpiConfirm] = useState<{
+    kind: "order" | "sub";
+    id: string;
+    approve: boolean;
+    label: string;
+    amount: number;
+    utr: string;
+    step: 1 | 2;
+  } | null>(null);
 
   if (!db) return null;
 
@@ -268,7 +278,17 @@ export function AdminDailyOps({ staffName }: { staffName: string }) {
                 )}
                 <button
                   type="button"
-                  onClick={() => verifySubUpi(sub.id, true)}
+                  onClick={() =>
+                    setUpiConfirm({
+                      kind: "sub",
+                      id: sub.id,
+                      approve: true,
+                      label: `${sub.customerName} (${lang === "hi" ? sub.planNameHi : sub.planNameEn})`,
+                      amount: sub.amountPaid,
+                      utr: sub.upiUtr,
+                      step: 1,
+                    })
+                  }
                   className="inline-flex items-center gap-1 rounded-xl bg-leaf-600 px-3.5 py-1.5 text-xs font-bold text-white"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -276,7 +296,17 @@ export function AdminDailyOps({ staffName }: { staffName: string }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => verifySubUpi(sub.id, false)}
+                  onClick={() =>
+                    setUpiConfirm({
+                      kind: "sub",
+                      id: sub.id,
+                      approve: false,
+                      label: `${sub.customerName} (${lang === "hi" ? sub.planNameHi : sub.planNameEn})`,
+                      amount: sub.amountPaid,
+                      utr: sub.upiUtr,
+                      step: 1,
+                    })
+                  }
                   className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white"
                 >
                   <XCircle className="h-3.5 w-3.5" />
@@ -328,7 +358,17 @@ export function AdminDailyOps({ staffName }: { staffName: string }) {
                 )}
                 <button
                   type="button"
-                  onClick={() => verifyOrderUpi(ord.id, true)}
+                  onClick={() =>
+                    setUpiConfirm({
+                      kind: "order",
+                      id: ord.id,
+                      approve: true,
+                      label: `${ord.orderNumber} • ${ord.customerName}`,
+                      amount: ord.total,
+                      utr: ord.upiUtr,
+                      step: 1,
+                    })
+                  }
                   className="inline-flex items-center gap-1 rounded-xl bg-leaf-600 px-3.5 py-1.5 text-xs font-bold text-white"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -336,7 +376,17 @@ export function AdminDailyOps({ staffName }: { staffName: string }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => verifyOrderUpi(ord.id, false)}
+                  onClick={() =>
+                    setUpiConfirm({
+                      kind: "order",
+                      id: ord.id,
+                      approve: false,
+                      label: `${ord.orderNumber} • ${ord.customerName}`,
+                      amount: ord.total,
+                      utr: ord.upiUtr,
+                      step: 1,
+                    })
+                  }
                   className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white"
                 >
                   <XCircle className="h-3.5 w-3.5" />
@@ -499,6 +549,109 @@ export function AdminDailyOps({ staffName }: { staffName: string }) {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* 2-Step Double Confirmation Modal for UPI Approve / Reject */}
+      {upiConfirm && (
+        <div
+          onClick={() => setUpiConfirm(null)}
+          className="fixed inset-0 z-[105] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl bg-[#FFFDF8] dark:bg-[#1E1813] border-2 border-amber-500/50 p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="h-6 w-6 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-saffron-600">
+                  {upiConfirm.step === 1
+                    ? lang === "hi"
+                      ? "पुष्टि चरण 1 / 2"
+                      : "Confirmation 1 of 2"
+                    : lang === "hi"
+                    ? "अंतिम पुष्टि चरण 2 / 2"
+                    : "Final Confirmation 2 of 2"}
+                </div>
+                <h3 className="text-base font-extrabold mt-0.5">
+                  {upiConfirm.approve
+                    ? lang === "hi"
+                      ? "क्या आप इस UPI भुगतान को स्वीकृत करना चाहते हैं?"
+                      : "Approve this UPI Payment?"
+                    : lang === "hi"
+                    ? "क्या आप इस UPI भुगतान को अस्वीकृत करना चाहते हैं?"
+                    : "Reject this UPI Payment?"}
+                </h3>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-[#FFF8E7] dark:bg-[#14100C] border border-[#EEDCC0] dark:border-[#3A2E25] p-3 text-xs space-y-1">
+              <div className="font-extrabold">{upiConfirm.label}</div>
+              <div>
+                Amount: <strong className="text-saffron-600">₹{upiConfirm.amount}</strong> • UTR:{" "}
+                <strong>{upiConfirm.utr}</strong>
+              </div>
+            </div>
+
+            <p className="text-xs font-semibold text-[#6B5744] dark:text-cream-300">
+              {upiConfirm.step === 1
+                ? lang === "hi"
+                  ? "कृपया पहले UTR नंबर और स्क्रीनशॉट जांच लें। आगे बढ़ने के लिए नीचे 1/2 पुष्टि करें।"
+                  : "Please verify the 12-digit UTR and screenshot carefully. Click below for Confirmation 1 of 2."
+                : lang === "hi"
+                ? `अंतिम चेतावनी: ₹${upiConfirm.amount} को ${upiConfirm.approve ? "स्वीकृत" : "अस्वीकृत"} करने के लिए दूसरी बार पुष्टि करें।`
+                : `Final Warning: Confirm a second time to permanently ${
+                    upiConfirm.approve ? "APPROVE" : "REJECT"
+                  } this ₹${upiConfirm.amount} UPI payment.`}
+            </p>
+
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setUpiConfirm(null)}
+                className="rounded-xl border border-[#EEDCC0] dark:border-[#3A2E25] px-4 py-2 text-xs font-bold"
+              >
+                {lang === "hi" ? "रद्द करें" : "Cancel"}
+              </button>
+
+              {upiConfirm.step === 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setUpiConfirm({ ...upiConfirm, step: 2 })}
+                  className={`rounded-xl px-4 py-2 text-xs font-extrabold text-white ${
+                    upiConfirm.approve ? "bg-saffron-600" : "bg-amber-600"
+                  }`}
+                >
+                  {lang === "hi" ? "पुष्टि 1/2 → आगे बढ़ें" : "Confirm (1/2) → Next"}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const current = upiConfirm;
+                    setUpiConfirm(null);
+                    if (current.kind === "order") {
+                      await verifyOrderUpi(current.id, current.approve);
+                    } else {
+                      await verifySubUpi(current.id, current.approve);
+                    }
+                  }}
+                  className={`rounded-xl px-4 py-2 text-xs font-extrabold text-white ${
+                    upiConfirm.approve ? "bg-leaf-600" : "bg-rose-600"
+                  }`}
+                >
+                  {upiConfirm.approve
+                    ? lang === "hi"
+                      ? "अंतिम पुष्टि (2/2) • स्वीकृत करें"
+                      : "Final Confirm (2/2) • APPROVE"
+                    : lang === "hi"
+                    ? "अंतिम पुष्टि (2/2) • अस्वीकृत करें"
+                    : "Final Confirm (2/2) • REJECT"}
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
