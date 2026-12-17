@@ -1,10 +1,85 @@
 import fs from "fs";
 import path from "path";
-import { Database } from "./types";
+import { Database, WeeklyDayMenu } from "./types";
 import { addDays, todayIST } from "./dateUtils";
 
 const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "db.json");
+
+function createDefaultWeeklyMenu(): WeeklyDayMenu[] {
+  return [
+    {
+      day: "monday",
+      dayEn: "Monday",
+      dayHi: "सोमवार",
+      dishesEn: "Desi Ghee Dal Tadka, Aloo Gobhi, 4 Ghee Tawa Rotis, Jeera Rice, Salad & Pickle",
+      dishesHi: "देसी घी दाल तड़का, आलू गोभी, 4 घी तवा रोटी, जीरा राइस, सलाद व अचार",
+      notesEn: "Light, comforting Ghar-ka-Khana start to the week",
+      notesHi: "सप्ताह की हल्की व घर जैसी स्वादिष्ट शुरुआत",
+      images: ["/images/dal-tadka.jpg", "/images/aloo-gobhi.jpg"],
+    },
+    {
+      day: "tuesday",
+      dayEn: "Tuesday",
+      dayHi: "मंगलवार",
+      dishesEn: "Paneer Butter Masala, Yellow Dal, 4 Ghee Tawa Rotis, Steamed Rice & Salad",
+      dishesHi: "पनीर बटर मसाला, पीली दाल, 4 घी तवा रोटी, चावल व सलाद",
+      notesEn: "Creamy homemade paneer delight",
+      notesHi: "घर का बना मखनी पनीर विशेष",
+      images: ["/images/paneer-butter-masala.jpg", "/images/tawa-roti.jpg"],
+    },
+    {
+      day: "wednesday",
+      dayEn: "Wednesday",
+      dayHi: "बुधवार",
+      dishesEn: "Ghar-Ka-Khana Dinner Thali, Mix Veg / Aloo Gobhi, Dal Tadka, 4 Rotis & Jeera Rice",
+      dishesHi: "घर-का-खाना डिनर थाली, आलू गोभी / मिक्स वेज, दाल तड़का, 4 रोटी व जीरा राइस",
+      notesEn: "Mid-week wholesome balanced dinner",
+      notesHi: "संतुलित और पौष्टिक घर का भोजन",
+      images: ["/images/thali-regular.jpg", "/images/jeera-rice.jpg"],
+    },
+    {
+      day: "thursday",
+      dayEn: "Thursday",
+      dayHi: "गुरुवार",
+      dishesEn: "Dal Tadka, Seasonal Sabzi, Chilled Boondi Raita, 4 Ghee Rotis & Jeera Rice",
+      dishesHi: "दाल तड़का, मौसमी सब्जी, ठंडा बूंदी रायता, 4 घी रोटी व जीरा राइस",
+      notesEn: "Fresh curd boondi raita paired with hot rotis",
+      notesHi: "ताज़ा बूंदी रायता व गरमा-गरम रोटी",
+      images: ["/images/boondi-raita.jpg", "/images/dal-tadka.jpg"],
+    },
+    {
+      day: "friday",
+      dayEn: "Friday",
+      dayHi: "शुक्रवार",
+      dishesEn: "Royal Paneer Curry, Dal Tadka, 4 Ghee Tawa Rotis, Jeera Rice & Pickle",
+      dishesHi: "रॉयल पनीर करी, दाल तड़का, 4 घी तवा रोटी, जीरा राइस व अचार",
+      notesEn: "Rich saffron gravy & fresh paneer",
+      notesHi: "केसरिया ग्रेवी और ताज़ा पनीर",
+      images: ["/images/hero-tiffin.jpg", "/images/paneer-butter-masala.jpg"],
+    },
+    {
+      day: "saturday",
+      dayEn: "Saturday",
+      dayHi: "शनिवार",
+      dishesEn: "Aloo Gobhi, Dal Tadka, 4 Ghee Rotis, Jeera Rice & Punjabi Samosa Snack",
+      dishesHi: "आलू गोभी, दाल तड़का, 4 घी रोटी, जीरा राइस व पंजाबी समोसा स्नैक",
+      notesEn: "Weekend warm comfort meal with crispy samosa treat",
+      notesHi: "सप्ताह के अंत में गरमा-गरम समोसा ट्रीट के साथ डिनर",
+      images: ["/images/samosa-snacks.jpg", "/images/aloo-gobhi.jpg"],
+    },
+    {
+      day: "sunday",
+      dayEn: "Sunday",
+      dayHi: "रविवार",
+      dishesEn: "Sunday Special Chole Bhature / Paneer Thali + Hot Khoya Gulab Jamun (2 Pcs)",
+      dishesHi: "रविवार स्पेशल छोले भटूरे / पनीर थाली + गरम खोया गुलाब जामुन (2 पीस)",
+      notesEn: "Special festive Sunday feast included in plans",
+      notesHi: "रविवार स्पेशल दावत और मीठे में गुलाब जामुन",
+      images: ["/images/chole-bhature.jpg", "/images/gulab-jamun.jpg"],
+    },
+  ];
+}
 
 function createInitialSeed(): Database {
   const today = todayIST();
@@ -320,6 +395,18 @@ function createInitialSeed(): Database {
         sundaySpecialIncluded: true,
       },
     ],
+    weeklyMenu: createDefaultWeeklyMenu(),
+    dishRequests: [
+      {
+        id: "req-demo-1",
+        customerName: "Aarav Sharma",
+        customerMobile: "+919876543210",
+        preferredDay: "Wednesday",
+        dishRequest: "Please include Palak Paneer or Besan Chilla occasionally, and less spicy dal.",
+        status: "planned",
+        createdAt: new Date(Date.now() - 86400000).toISOString(),
+      },
+    ],
     users: [
       {
         id: "user-owner",
@@ -611,9 +698,6 @@ export function readDb(): Database {
       choleItem.descriptionHi =
         "गरमा-गरम फूले भटूरे, मसालेदार छोले, पनीर सब्जी, अचार व गुलाब जामुन — हर दिन उपलब्ध!";
     }
-    parsed.plans.forEach((p) => {
-      p.active = true;
-    });
     const demoSub = parsed.subscriptions.find((s) => s.id === "sub-demo-1");
     if (demoSub && demoSub.skippedDates.length === 0 && demoSub.holidayExtendedDays === 0 && demoSub.manualExtendedDays === 0) {
       demoSub.currentEndDate = addDays(demoSub.startDate, 29);
@@ -621,6 +705,12 @@ export function readDb(): Database {
     }
     if (parsed.settings.contactBeforeOrderingEnabled === undefined) {
       parsed.settings.contactBeforeOrderingEnabled = true;
+    }
+    if (!Array.isArray(parsed.weeklyMenu) || parsed.weeklyMenu.length === 0) {
+      parsed.weeklyMenu = createDefaultWeeklyMenu();
+    }
+    if (!Array.isArray(parsed.dishRequests)) {
+      parsed.dishRequests = [];
     }
     return parsed;
   } catch {

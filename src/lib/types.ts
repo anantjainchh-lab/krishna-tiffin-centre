@@ -272,11 +272,34 @@ export interface DabbaLog {
   createdAt: string;
 }
 
+export interface WeeklyDayMenu {
+  day: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+  dayEn: string;
+  dayHi: string;
+  dishesEn: string;
+  dishesHi: string;
+  notesEn: string;
+  notesHi: string;
+  images: string[];
+}
+
+export interface CustomerDishRequest {
+  id: string;
+  customerName: string;
+  customerMobile: string;
+  preferredDay: string;
+  dishRequest: string;
+  status: "new" | "planned" | "completed";
+  createdAt: string;
+}
+
 export interface Database {
   settings: AppSettings;
   categories: Category[];
   menuItems: MenuItem[];
   plans: SubscriptionPlan[];
+  weeklyMenu: WeeklyDayMenu[];
+  dishRequests: CustomerDishRequest[];
   users: User[];
   subscriptions: CustomerSubscription[];
   orders: Order[];
