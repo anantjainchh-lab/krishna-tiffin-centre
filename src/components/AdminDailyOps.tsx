@@ -13,15 +13,26 @@ import {
   Plus,
   Minus,
   ExternalLink,
+  X,
 } from "lucide-react";
 import { todayIST } from "@/lib/dateUtils";
 import { OrderStatus } from "@/lib/types";
 import { useApp } from "./AppContext";
 
+function resolveScreenshotUrl(src: string): string {
+  if (!src) return "";
+  if (src.startsWith("/uploads/")) {
+    const file = src.replace("/uploads/", "");
+    return `/api/upload?file=${encodeURIComponent(file)}`;
+  }
+  return src;
+}
+
 export function AdminDailyOps({ staffName }: { staffName: string }) {
   const { db, lang, refreshState, toast } = useApp();
   const [subTab, setSubTab] = useState<"prep" | "upi" | "dispatch" | "dabba" | "roster">("prep");
-  const [previewImg, setPreviewImg] = useState<string | null>(null);
+  const [previewData, setPreviewData] = useState<{ src: string; title: string } | null>(null);
+  const [imgBroken, setImgBroken] = useState(false);
 
   if (!db) return null;
 
@@ -234,14 +245,27 @@ export function AdminDailyOps({ staffName }: { staffName: string }) {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPreviewImg(sub.paymentScreenshot)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#EEDCC0] px-3 py-1.5 text-xs font-bold"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  <span>{lang === "hi" ? "स्क्रीनशॉट देखें" : "Inspect Screenshot"}</span>
-                </button>
+                {sub.paymentScreenshot && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImgBroken(false);
+                      setPreviewData({
+                        src: resolveScreenshotUrl(sub.paymentScreenshot),
+                        title: `${sub.customerName} • UTR ${sub.upiUtr} • ₹${sub.amountPaid}`,
+                      });
+                    }}
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#EEDCC0] px-3 py-1.5 text-xs font-bold hover:bg-saffron-50 dark:hover:bg-white/5"
+                  >
+                    <img
+                      src={resolveScreenshotUrl(sub.paymentScreenshot)}
+                      alt="Proof"
+                      className="h-6 w-6 rounded object-cover border border-[#EEDCC0]"
+                    />
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>{lang === "hi" ? "स्क्रीनशॉट देखें" : "Inspect Screenshot"}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => verifySubUpi(sub.id, true)}
@@ -281,14 +305,27 @@ export function AdminDailyOps({ staffName }: { staffName: string }) {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPreviewImg(ord.paymentScreenshot)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#EEDCC0] px-3 py-1.5 text-xs font-bold"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  <span>{lang === "hi" ? "स्क्रीनशॉट देखें" : "Inspect Screenshot"}</span>
-                </button>
+                {ord.paymentScreenshot && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImgBroken(false);
+                      setPreviewData({
+                        src: resolveScreenshotUrl(ord.paymentScreenshot),
+                        title: `${ord.orderNumber} • ${ord.customerName} • UTR ${ord.upiUtr} • ₹${ord.total}`,
+                      });
+                    }}
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#EEDCC0] px-3 py-1.5 text-xs font-bold hover:bg-saffron-50 dark:hover:bg-white/5"
+                  >
+                    <img
+                      src={resolveScreenshotUrl(ord.paymentScreenshot)}
+                      alt="Proof"
+                      className="h-6 w-6 rounded object-cover border border-[#EEDCC0]"
+                    />
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>{lang === "hi" ? "स्क्रीनशॉट देखें" : "Inspect Screenshot"}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => verifyOrderUpi(ord.id, true)}
@@ -342,7 +379,23 @@ export function AdminDailyOps({ staffName }: { staffName: string }) {
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {ord.paymentScreenshot && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImgBroken(false);
+                      setPreviewData({
+                        src: resolveScreenshotUrl(ord.paymentScreenshot),
+                        title: `${ord.orderNumber} • UTR ${ord.upiUtr} • ₹${ord.total}`,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl border border-[#EEDCC0] px-2.5 py-1.5 text-[11px] font-bold"
+                  >
+                    <Eye className="h-3 w-3" />
+                    <span>{lang === "hi" ? "भुगतान फोटो" : "Payment Proof"}</span>
+                  </button>
+                )}
                 {(["confirmed", "preparing", "out_for_delivery", "delivered"] as OrderStatus[]).map((st) => (
                   <button
                     key={st}
@@ -450,12 +503,41 @@ export function AdminDailyOps({ staffName }: { staffName: string }) {
       )}
 
       {/* Screenshot Zoom Modal */}
-      {previewImg && (
+      {previewData && (
         <div
-          onClick={() => setPreviewImg(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setPreviewData(null)}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
         >
-          <img src={previewImg} alt="UPI Payment Proof" className="max-h-[85vh] max-w-full rounded-2xl shadow-2xl" />
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-lg rounded-3xl bg-[#FFFDF8] dark:bg-[#1E1813] border border-[#EEDCC0] dark:border-[#3A2E25] p-4 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-extrabold truncate">{previewData.title}</div>
+              <button
+                type="button"
+                onClick={() => setPreviewData(null)}
+                className="rounded-full p-1.5 bg-black/10 dark:bg-white/10"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {imgBroken ? (
+              <div className="rounded-2xl bg-rose-50 dark:bg-rose-950/30 p-6 text-center text-xs font-semibold text-rose-700 dark:text-rose-200">
+                {lang === "hi"
+                  ? "यह पुराना स्क्रीनशॉट फ़ाइल सर्वर रीस्टार्ट में उपलब्ध नहीं है। नए अपलोड किए गए सभी स्क्रीनशॉट सीधे खुलेंगे।"
+                  : "This older screenshot file is unavailable after a server restart. All new payment screenshots are stored inline and will always open."}
+              </div>
+            ) : (
+              <img
+                src={previewData.src}
+                alt="UPI Payment Proof"
+                onError={() => setImgBroken(true)}
+                className="max-h-[75vh] w-full rounded-2xl object-contain bg-black/5"
+              />
+            )}
+          </div>
         </div>
       )}
     </div>
